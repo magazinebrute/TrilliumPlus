@@ -5,27 +5,33 @@
 # Build from the repository root:
 #   podman build -t docker.io/texasman35/triliumplus:latest -f apps/gateway/Containerfile .
 
-FROM docker.io/library/node:24.22.3-trixie-slim AS trilium
+FROM docker.io/library/node:24.24.0-trixie-slim AS trilium
 RUN corepack enable
 WORKDIR /src
 COPY . .
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 CYPRESS_INSTALL_BINARY=0
 RUN pnpm install --frozen-lockfile && pnpm run server:build
 
-FROM docker.io/library/node:24.22.3-trixie-slim AS gateway
+FROM docker.io/library/node:24.24.0-trixie-slim AS gateway
 WORKDIR /app/gateway
 COPY apps/gateway/container/package.json apps/gateway/container/package-lock.json ./
 # better-sqlite3 ships prebuilt N-API binaries, so its node-gyp fallback must not run.
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && mkdir /data
 
-FROM docker.io/library/node:24.22.3-trixie-slim
+# The runtime is distroless: Node.js and the few libraries it links, with no shell, apt, npm or
+# corepack. Its Node.js must stay on the major the build stages compile better-sqlite3 for (24).
+# /etc/passwd and /etc/group come from the Node image so uid 1000 keeps the name `node`, which
+# existing /data volumes are owned by.
+FROM gcr.io/distroless/nodejs24-debian13
+COPY --from=gateway /etc/passwd /etc/group /etc/
 COPY --from=trilium /src/apps/server/dist /app/trilium
 COPY --from=gateway /app/gateway/node_modules /app/gateway/node_modules
 COPY apps/gateway/container/package.json /app/gateway/package.json
 COPY apps/gateway/src /app/gateway/src
-RUN mkdir -p /data && chown node:node /data && chmod 700 /data
+COPY --from=gateway --chown=1000:1000 --chmod=700 /data /data
 WORKDIR /app/gateway
 ENV NODE_ENV=production \
+    PATH=/nodejs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     PORT=8080 \
     HOST=0.0.0.0 \
     DATA_DIR=/data \
@@ -34,4 +40,5 @@ USER node
 EXPOSE 8080
 VOLUME /data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["node", "/app/gateway/src/healthcheck.ts"]
+ENTRYPOINT []
 CMD ["node", "/app/gateway/src/main.ts"]
