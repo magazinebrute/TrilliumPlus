@@ -80,7 +80,9 @@ The gateway runs its TypeScript directly on Node 22.18 or later (type stripping)
 ## Container image
 
 `Containerfile` builds the Trilium server and the gateway into one image that runs as the `node` user (1000)
-and keeps everything in `/data`. Build it from the repository root:
+and keeps everything in `/data`. The image is based on Google's distroless Node.js 24 image, which holds
+Node.js and the libraries it needs but no shell, package manager or npm, so `podman exec -it <name> sh` does
+not work; run `podman exec <name> node -e '…'` instead. Build it from the repository root:
 
 ```bash
 podman build -t docker.io/texasman35/triliumplus:latest -f apps/gateway/Containerfile .
