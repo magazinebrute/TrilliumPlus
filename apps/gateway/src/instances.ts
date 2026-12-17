@@ -9,6 +9,8 @@ export interface InstanceOptions {
     triliumMain: string;
     idleMinutes: number;
     startTimeoutSeconds: number;
+    /** Extra variables for every user's Trilium, such as `TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED`. */
+    instanceEnv?: Record<string, string>;
     log?: (message: string) => void;
 }
 
@@ -132,13 +134,12 @@ export class InstanceManager {
                 NODE_ENV: "production",
                 TZ: process.env.TZ,
                 LANG: process.env.LANG,
+                ...this.options.instanceEnv,
                 TRILIUM_DATA_DIR: dataDir,
                 TRILIUM_NETWORK_HOST: "127.0.0.1",
                 TRILIUM_NETWORK_PORT: String(port),
                 TRILIUM_NETWORK_TRUSTEDREVERSEPROXY: "loopback",
-                TRILIUM_GENERAL_NOAUTHENTICATION: "true",
-                TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED: "false",
-                TRILIUM_SECURITY_SQL_CONSOLE_ENABLED: "false"
+                TRILIUM_GENERAL_NOAUTHENTICATION: "true"
             },
             stdio: ["ignore", "pipe", "pipe"]
         });

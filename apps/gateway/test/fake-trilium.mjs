@@ -23,7 +23,9 @@ const server = http.createServer((req, res) => {
         forwardedFor: req.headers["x-forwarded-for"] ?? null,
         dataDir: process.env.TRILIUM_DATA_DIR,
         noAuth: process.env.TRILIUM_GENERAL_NOAUTHENTICATION,
-        host: process.env.TRILIUM_NETWORK_HOST
+        host: process.env.TRILIUM_NETWORK_HOST,
+        scripting: process.env.TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED ?? null,
+        sqlConsole: process.env.TRILIUM_SECURITY_SQL_CONSOLE_ENABLED ?? null
     }));
 });
 

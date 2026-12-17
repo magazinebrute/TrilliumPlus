@@ -76,6 +76,19 @@ The gateway runs its TypeScript directly on Node 22.18 or later (type stripping)
 | `IDLE_MINUTES` | `30` | Stop a user's Trilium after this long without traffic |
 | `INSTANCE_START_TIMEOUT` | `90` | Seconds to wait for a user's Trilium to start |
 | `TRILIUM_SERVER_MAIN` | `../server/dist/main.mjs` | The Trilium server entry started per user |
+| `TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED` | off | `true` turns on backend scripts in every user's Trilium |
+| `TRILIUM_SECURITY_SQL_CONSOLE_ENABLED` | off | `true` turns on the SQL console in every user's Trilium |
+
+### Backend scripting and the SQL console
+
+Both are off by default. Each user's Trilium reads its own `config.ini` at `DATA_DIR/users/<id>/config.ini`,
+so `[Security] backendScriptingEnabled=true` there turns scripting on for that user alone; a `config.ini` at
+the top of `DATA_DIR` is not read. Setting the variables above on the gateway turns them on for everyone
+and overrides those files. Restart the container afterwards, or wait for running notes to stop when idle.
+
+Backend scripts and the SQL console run with the same access as the gateway: a user who has them can read
+every other user's notes, `gateway.db` and `secret.key`. Turn them on only when every user is trusted with
+that.
 
 ## Container image
 
