@@ -139,6 +139,23 @@ describe("signing in", () => {
         expect(echo.forwardedFor).toBe("127.0.0.1");
     });
 
+    it("leaves backend scripting to each user's config.ini unless the gateway's environment sets it", async () => {
+        const signIn = async () => {
+            const user = new Client(base);
+            await user.submit("/plus/login", "/plus/login", { email: OWNER.email, password: OWNER.password });
+            return await (await user.get("/api/notes/root", "application/json")).json() as Record<string, string | null>;
+        };
+        let echo = await signIn();
+        expect(echo.scripting).toBeNull();
+        expect(echo.sqlConsole).toBeNull();
+
+        await gateway.close();
+        await startGateway({ TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED: "true", TRILIUM_SECURITY_SQL_CONSOLE_ENABLED: "true" });
+        echo = await signIn();
+        expect(echo.scripting).toBe("true");
+        expect(echo.sqlConsole).toBe("true");
+    });
+
     it("never redirects off-site after sign-in", async () => {
         const user = new Client(base);
         const res = await user.submit("/plus/login", "/plus/login", { email: OWNER.email, password: OWNER.password, next: "//evil.example/" });

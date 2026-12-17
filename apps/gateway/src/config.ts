@@ -20,7 +20,15 @@ export interface GatewayConfig {
     instanceStartTimeoutSeconds: number;
     /** Most accounts allowed, counting disabled accounts and pending invites. 0 means no limit. */
     maxUsers: number;
+    /** Trilium settings passed from the gateway's environment to every user's Trilium. */
+    instanceEnv: Record<string, string>;
 }
+
+/**
+ * Trilium settings that the gateway passes on to every user's Trilium when its own environment sets them.
+ * When they are not set, each user's `users/<id>/config.ini` decides, and Trilium's default is off.
+ */
+export const INSTANCE_ENV = ["TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED", "TRILIUM_SECURITY_SQL_CONSOLE_ENABLED"];
 
 export const DEFAULT_MAX_USERS = 50;
 
@@ -60,6 +68,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
         publicUrl,
         secureCookies: secureEnv ? secureEnv === "true" || secureEnv === "1" : secureDefault,
         instanceStartTimeoutSeconds: int(env.INSTANCE_START_TIMEOUT, 90),
-        maxUsers: maxUsers(env.MAX_USERS)
+        maxUsers: maxUsers(env.MAX_USERS),
+        instanceEnv: Object.fromEntries(INSTANCE_ENV.flatMap((name) => {
+            const value = env[name]?.trim();
+            return value ? [[name, value]] : [];
+        }))
     };
 }
